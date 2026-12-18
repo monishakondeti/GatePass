@@ -21,7 +21,9 @@ export default function Page() {
             <CardContent>
               <p className="text-sm text-muted-foreground">
                 You&apos;ve successfully signed up. Please check your email to
-                confirm your account before signing in.
+                confirm your account before signing in. Transport company
+                accounts can register trucks and book slots once a plant
+                manager has approved them.
               </p>
             </CardContent>
           </Card>

@@ -1,0 +1,24 @@
+
+> typecheck
+> tsc --noEmit
+
+
+> lint
+> eslint .
+
+
+> test
+> vitest run
+
+
+ RUN  v5.1.2 /home/claude/release/app
+
+
+ Test Files  6 passed (6)
+      Tests  37 passed (37)
+   Start at  08:09:20
+   Duration  676ms (import 39%, tests 36%, transform 13%, worker 11%, environment 1%)
+
+    Isolate  6 workers spawned · ~84ms startup each (spawn + environment, per file)
+             at least ~420ms faster with isolate: false — reuses workers across files instead of one per file
+

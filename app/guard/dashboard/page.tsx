@@ -1,41 +1,39 @@
-
 import { requireRole } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { fetchGuardBoard, type GuardBoard } from "@/lib/queries/operations";
+import { PageShell, Notice } from "@/components/page-shell";
+import { GuardWorkspace } from "./guard-workspace";
+
+export const instant = false;
 
 export default async function GuardDashboard() {
   const { user, profile } = await requireRole("security_guard");
+  const supabase = await createClient();
+
+  let initial: GuardBoard = { inside: [], activity: [] };
+  let loadError = false;
+  try {
+    initial = await fetchGuardBoard(supabase);
+  } catch (error) {
+    console.error("[guard] initial load failed", error);
+    loadError = true;
+  }
 
   return (
-    <main className="min-h-screen bg-gray-50 p-8">
-      <h1 className="text-3xl font-bold text-gray-900">
-        Security Guard Dashboard
-      </h1>
-
-      <p className="mt-4 text-gray-700">
-        Welcome, {profile.full_name || user.email}
-      </p>
-
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
-        <div className="rounded-xl bg-white p-6 shadow">
-          <h2 className="font-semibold">QR Pass Scanner</h2>
-          <p className="mt-2 text-sm text-gray-500">
-            Verify digital gate passes.
-          </p>
+    <PageShell
+      role="security_guard"
+      current="/guard/dashboard"
+      title="Gate control"
+      subtitle="Verify gate passes, see every truck inside the plant and record exits."
+      name={profile.full_name ?? ""}
+      email={user.email ?? ""}
+    >
+      {loadError && (
+        <div className="mb-4">
+          <Notice kind="error">The gate data could not be loaded. The page will retry when the connection recovers.</Notice>
         </div>
-
-        <div className="rounded-xl bg-white p-6 shadow">
-          <h2 className="font-semibold">Truck Entry</h2>
-          <p className="mt-2 text-sm text-gray-500">
-            Record truck entry at the gate.
-          </p>
-        </div>
-
-        <div className="rounded-xl bg-white p-6 shadow">
-          <h2 className="font-semibold">Truck Exit</h2>
-          <p className="mt-2 text-sm text-gray-500">
-            Record completed truck exits.
-          </p>
-        </div>
-      </div>
-    </main>
+      )}
+      <GuardWorkspace initial={initial} fresh={!loadError} />
+    </PageShell>
   );
 }

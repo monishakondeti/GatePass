@@ -1,0 +1,278 @@
+[
+ [
+  "R1a",
+  "FAIL",
+  "anon cannot read any table or view",
+  "denied 8/10"
+ ],
+ [
+  "R1b",
+  "FAIL",
+  "anon cannot execute any RPC",
+  "blocked 11/17"
+ ],
+ [
+  "R2",
+  "PASS",
+  "company A sees none of company B's trucks, bookings, passes, entries or assignments",
+  "leaks: []"
+ ],
+ [
+  "R3",
+  "PASS",
+  "company A cannot see company B's truck in v_waiting_queue",
+  "company A saw []"
+ ],
+ [
+  "R4",
+  "PASS",
+  "company A cannot insert, update, delete or re-own company B's trucks",
+  "insert=42501 update_rows=0 delete_rows=0 reassign=42501"
+ ],
+ [
+  "R5",
+  "PASS",
+  "a security guard cannot register a truck",
+  "sqlstate=42501"
+ ],
+ [
+  "R6",
+  "PASS",
+  "no role can write bookings, passes, entries, assignments, bays or profiles directly",
+  ""
+ ],
+ [
+  "R7a",
+  "PASS",
+  "a user cannot change their own role (no UPDATE privilege)",
+  "sqlstate=42501"
+ ],
+ [
+  "R7b",
+  "PASS",
+  "even with UPDATE granted, the profile trigger blocks a role change",
+  "sqlstate=42501"
+ ],
+ [
+  "R7c",
+  "PASS",
+  "sign-up metadata {role: manager} still produces a transport_company profile",
+  "role=transport_company"
+ ],
+ [
+  "R8",
+  "FAIL",
+  "every RPC rejects the wrong role, and _allocate_bays is not callable by users",
+  "operator allocate_loading_bays -> None; companyA approve_company -> 42883; operator approve_company -> 42883; guard authorize_exit_without_loading -> 42883; operator set_bay_maintenance -> 42883; companyA expire_stale_passes_and_no_shows -> 42883; manager _log_event -> 42883"
+ ],
+ [
+  "R9",
+  "PASS",
+  "company A cannot cancel or reissue company B's booking",
+  "cancel=P0001 reissue=P0001"
+ ],
+ [
+  "R11",
+  "FAIL",
+  "D7: registration and type cannot change while the truck is inside (update refused)",
+  "result=None truck/bay now=[('AP31XX0000', 'TIPPER', 'FLATBED', 'ASSIGNED')]"
+ ],
+ [
+  "R12",
+  "RULE",
+  "deleting a truck that has bookings fails on the foreign key (raw 23503 to the caller)",
+  "sqlstate=23503"
+ ],
+ [
+  "R10",
+  "RULE",
+  "visibility used by the app",
+  "operator sees 0 bookings and 2 trucks (all companies); company sees 0 bays; company can read token_hash of 1 own pass(es)"
+ ],
+ [
+  "B1",
+  "PASS",
+  "8 concurrent bookings for one slot: exactly 3 succeed (capacity 3)",
+  "succeeded=3 full=5 stored=3"
+ ],
+ [
+  "B2",
+  "PASS",
+  "4 concurrent bookings of the same truck and slot: exactly 1 succeeds",
+  "succeeded=1; ['P0001: This truck already has a booking for this slot']"
+ ],
+ [
+  "B3",
+  "PASS",
+  "a cancelled booking frees its capacity",
+  "sqlstate=None"
+ ],
+ [
+  "B4",
+  "PASS",
+  "slot rules: IST half-hour rejected, UTC value on an IST hour accepted, >14 days and past rejected",
+  "half=P0001 utc_ist_hour=None far=P0001 past=P0001"
+ ],
+ [
+  "Q1",
+  "PASS",
+  "token is 64 hex chars, only its SHA-256 is stored, raw token stored nowhere",
+  "len=64 stored_raw=0"
+ ],
+ [
+  "Q2",
+  "PASS",
+  "replay: second scan of a used pass is rejected",
+  "ENTERED then USED"
+ ],
+ [
+  "Q3",
+  "PASS",
+  "10 concurrent scans of one pass: exactly one ENTERED, one gate entry",
+  "ENTERED=1 USED=7 errors=['40P01: deadlock detected', '40P01: deadlock detected'] entries=1"
+ ],
+ [
+  "Q4",
+  "PASS",
+  "reissue invalidates the old token; the new token works",
+  "old=INVALID new=ENTERED"
+ ],
+ [
+  "Q5",
+  "PASS",
+  "a cancelled pass is rejected",
+  ""
+ ],
+ [
+  "Q6",
+  "PASS",
+  "an expired pass is rejected and marked EXPIRED",
+  "EXPIRED status=EXPIRED"
+ ],
+ [
+  "Q7",
+  "FAIL",
+  "D2: a pass for a slot 13 days ahead is refused as TOO_EARLY and stays ACTIVE",
+  "result=ENTERED pass=USED msg=Entry recorded; truck added to the queue"
+ ],
+ [
+  "Q8",
+  "RULE",
+  "second valid pass for a truck already inside",
+  "result=ALREADY_INSIDE; second pass stays ACTIVE"
+ ],
+ [
+  "A1",
+  "PASS",
+  "FIFO + compatibility: first flatbed and the trailer get their bays; second flatbed and the tipper wait; MAINTENANCE bay unused",
+  "assigned={'AP31AL0001': 'Bay F', 'AP31AL0004': 'Bay T'} queue=['AP31AL0002', 'AP31AL0003']"
+ ],
+ [
+  "A2",
+  "PASS",
+  "loading state machine: cannot complete before start, cannot start twice",
+  "complete_early=P0001 start_twice=P0001"
+ ],
+ [
+  "A3",
+  "PASS",
+  "completing loading frees the bay and assigns the next waiting compatible truck",
+  "[('AP31AL0002', 'Bay F', 'OCCUPIED')]"
+ ],
+ [
+  "A4",
+  "PASS",
+  "8 concurrent allocations with one bay and 6 waiting trucks: exactly one assignment",
+  "allocated=1 active=1 errors=[]"
+ ],
+ [
+  "E1",
+  "PASS",
+  "exit blocked while the assignment is ASSIGNED",
+  "LOADING_NOT_COMPLETE"
+ ],
+ [
+  "E2",
+  "PASS",
+  "after loading completes, two concurrent exits give one EXITED and one ALREADY_EXITED; booking COMPLETED; exited_by set",
+  "['ALREADY_EXITED', 'EXITED'] ('EXITED', True, 'COMPLETED')"
+ ],
+ [
+  "E3",
+  "FAIL",
+  "D1: a waiting truck with no completed loading and no manager approval cannot exit",
+  "result=EXITED"
+ ],
+ [
+  "E4",
+  "FAIL",
+  "exit and allocation racing on one truck never leave a bay assigned to a truck that has left",
+  "allocator_blocked_during_exit=True allocated=1 entry=EXITED assignment=ASSIGNED bay=OCCUPIED"
+ ],
+ [
+  "E5",
+  "PASS",
+  "exit attempted while an allocation of the same truck is in flight is refused once the allocation commits",
+  "allocated=1 exit_waited=True exit=LOADING_NOT_COMPLETE final=('INSIDE', 'ASSIGNED')"
+ ],
+ [
+  "L1",
+  "FAIL",
+  "scan's lock order versus cancel_booking cannot deadlock",
+  "scan locks gate_passes then bookings; scan_side=ok cancel_side=40P01"
+ ],
+ [
+  "L2",
+  "RULE",
+  "30 rounds of scan + cancel + reissue racing on the same pass",
+  "deadlocks=0 unexpected_errors=[] (timing-dependent; L1 is the deterministic check)"
+ ],
+ [
+  "AU1",
+  "FAIL",
+  "every operational action records who did it",
+  "missing: ['bookings created_by', 'booking cancelled_by', 'pass reissued_by', 'assignment assigned_by', 'loading started_by', 'loading completed_by']"
+ ],
+ [
+  "AU2",
+  "FAIL",
+  "operational_events log exists and records each action",
+  "table not present"
+ ],
+ [
+  "D4a",
+  "FAIL",
+  "an unapproved company cannot register trucks or approve itself; after manager approval it can register and book",
+  "before=None self_approve=42703 after=23505 booking=None"
+ ],
+ [
+  "D6",
+  "FAIL",
+  "a slot with 2 open and 1 completed booking is full (capacity 3 counts non-cancelled)",
+  "sqlstate=None"
+ ],
+ [
+  "D1",
+  "FAIL",
+  "manager-approved exit without loading",
+  "authorize_exit_without_loading not present"
+ ],
+ [
+  "D5",
+  "FAIL",
+  "manager bay maintenance",
+  "set_bay_maintenance not present"
+ ],
+ [
+  "D8",
+  "FAIL",
+  "no-show sweep",
+  "expire_stale_passes_and_no_shows not present"
+ ],
+ [
+  "DS1",
+  "FAIL",
+  "dashboard_stats counts match the scenario (3 inside: 1 waiting, 1 assigned, 1 ready to exit)",
+  "mismatch={'trucks_ready_to_exit': None, 'entries_today': None}"
+ ]
+]

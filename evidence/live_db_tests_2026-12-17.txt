@@ -1,0 +1,40 @@
+GatePass live database verification — category A (run against the connected Supabase project)
+Project ibzqlinbyswhcyokxeit (GatePass), Postgres 17.12, after migrations 20261217173631..20261217175847
+Script: tests/live/live_rollback_tests.sql (single transaction, always aborted; synthetic users/trucks/bay)
+Result: GATEPASS_LIVE_RESULTS pass=33 fail=0
+Post-run check: test_users=0 test_trucks=0 test_bays=0; bays Bay 1:OCCUPIED, Bay 2:AVAILABLE, Bay 3:AVAILABLE;
+users=7 trucks=25 bookings=22 events=7 (unchanged).
+
+L0  PASS new sign-up gets transport_company, unapproved (handle_new_user + default)
+A1  PASS anon denied on 10/10 tables and views
+A2  PASS anon denied on 17/17 RPCs
+A3  PASS wrong-role RPC calls refused 17/17
+A4  PASS company cannot change own role (ERR:42501) or approve itself (ERR:42501)
+A5  PASS company can still edit its own full_name (column grant): 1
+A6  PASS unapproved company cannot register a truck: ERR:42501
+A7  PASS after manager approval the company can register: inserted
+A8  PASS company A cannot read, change, delete, cancel or create company B data: 7/7
+A9  PASS capacity 3 per slot and duplicate truck/slot refused: 4th=This slot is full, dup=This truck already has a booking
+A10 PASS D6: cancelled frees a place, completed still counts (2 of 3 used, booking succeeds)
+A11 PASS D6: slot with 2 open + 1 completed is full
+A12 PASS IST half-hour slot refused
+A13 PASS D2: early arrival refused, pass stays ACTIVE: TOO_EARLY:Too early: entry opens at 18 Dec 2026 04:00 IST
+A14 PASS valid pass enters once; replay refused: ENTERED then USED
+A15 PASS unknown token refused: INVALID
+A16 PASS reissue invalidates the old QR; new QR enters: INVALID/ENTERED
+A17 PASS cancelled pass refused: CANCELLED
+A18 PASS first truck auto-assigned to the compatible bay; second waits first in queue
+A19 PASS exit refused while assigned: LOADING_NOT_COMPLETE
+A20 PASS cannot complete before start; start works
+A21 PASS D1: a loading truck cannot be approved to leave
+A22 PASS completing frees the bay and the next truck is assigned
+A23 PASS ready-to-exit list matches the exit rule; exit recorded
+A24 PASS second exit refused: ALREADY_EXITED
+A25 PASS D1: manager approval cancels the unstarted assignment, frees the bay, guard records exit
+A26 PASS D7: type locked while booked; driver name editable
+A27 PASS D5: manager moves an idle bay into and out of maintenance
+A28 PASS dashboard_stats returns live counts for a manager
+A29 PASS audit log: company sees 0 rows, manager sees 30 test events
+A30 PASS audit log cannot be altered by a manager
+A31 PASS Realtime publication covers every table the dashboards subscribe to
+A32 PASS v_inside_trucks: operator sees all 6 trucks inside (6), company B sees none of the others (0)

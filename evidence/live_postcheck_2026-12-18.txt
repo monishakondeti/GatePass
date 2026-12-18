@@ -1,0 +1,13 @@
+Live post-deployment check, project ibzqlinbyswhcyokxeit, 2026-12-18 ~02:15 UTC (read-only queries)
+
+pg_cron job gatepass-expire-no-shows (schedule "7 * * * *", active):
+  9 most recent runs 2026-12-17 18:07 UTC .. 2026-12-18 02:07 UTC, all status=succeeded, ~50-90 ms each.
+
+Row counts (unchanged apart from the 7 intended NO_SHOW transitions made at migration time):
+  profiles 7, trucks 25, bookings 22, gate_passes 22, gate_entries 11, truck_assignments 10, loading_bays 3
+  bookings by status: BOOKED 6, COMPLETED 5, CANCELLED 4, NO_SHOW 7
+  operational_events 7 (all BOOKING_NO_SHOW from the first job run)
+  backup schema gatepass_backup_20261217: 9 tables present
+
+Realtime publication supabase_realtime contains: bookings, gate_entries, gate_passes, loading_bays,
+  operational_events, profiles, truck_assignments, trucks (every table the app subscribes to).

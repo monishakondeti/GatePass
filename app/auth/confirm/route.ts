@@ -2,29 +2,45 @@ import { createClient } from "@/lib/supabase/server";
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { type NextRequest } from "next/server";
+import { safeNextPath } from "@/lib/safe-redirect";
 
+const OTP_TYPES: EmailOtpType[] = ["signup", "invite", "magiclink", "recovery", "email_change", "email"];
+
+function fail(reason: string): never {
+  redirect(`/auth/error?reason=${encodeURIComponent(reason)}`);
+}
+
+/**
+ * Email links land here. Supports both the token-hash email template ({{ .TokenHash }}) and the PKCE
+ * "code" redirect. `next` is only ever a same-site path (open-redirect fix).
+ */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const token_hash = searchParams.get("token_hash");
-  const type = searchParams.get("type") as EmailOtpType | null;
-  const next = searchParams.get("next") ?? "/";
+  const tokenHash = searchParams.get("token_hash");
+  const typeParam = searchParams.get("type");
+  const code = searchParams.get("code");
+  const next = safeNextPath(searchParams.get("next"));
 
-  if (token_hash && type) {
-    const supabase = await createClient();
+  const supabase = await createClient();
 
-    const { error } = await supabase.auth.verifyOtp({
-      type,
-      token_hash,
-    });
-    if (!error) {
-      // redirect user to specified redirect URL or root of app
-      redirect(next);
-    } else {
-      // redirect the user to an error page with some instructions
-      redirect(`/auth/error?error=${error?.message}`);
+  if (tokenHash && typeParam) {
+    if (!OTP_TYPES.includes(typeParam as EmailOtpType)) fail("invalid_link");
+    const { error } = await supabase.auth.verifyOtp({ type: typeParam as EmailOtpType, token_hash: tokenHash });
+    if (error) {
+      console.error("[auth-confirm] verifyOtp failed", error.code ?? error.status);
+      fail("link_expired");
     }
+    redirect(next);
   }
 
-  // redirect the user to an error page with some instructions
-  redirect(`/auth/error?error=No token hash or type`);
+  if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) {
+      console.error("[auth-confirm] code exchange failed", error.code ?? error.status);
+      fail("link_expired");
+    }
+    redirect(next);
+  }
+
+  fail("invalid_link");
 }
